@@ -16,12 +16,12 @@ from ngs360_mcp_server.tools.projects import register_projects_tools
 from ngs360_mcp_server.tools.files import register_files_tools
 from ngs360_mcp_server.tools.search import register_search_tools
 from ngs360_mcp_server.tools.workflows import register_workflows_tools
-from ngs360_mcp_server.tools.pipelines import register_pipelines_tools
 from ngs360_mcp_server.tools.qcmetrics import register_qcmetrics_tools
 from ngs360_mcp_server.tools.vendors import register_vendors_tools
 from ngs360_mcp_server.tools.settings import register_settings_tools
 from ngs360_mcp_server.tools.platforms import register_platforms_tools
 from ngs360_mcp_server.tools.manifest import register_manifest_tools
+from ngs360_mcp_server.tools.actions import register_actions_tools
 from ngs360_mcp_server.tools.wes import register_wes_tools
 
 
@@ -41,7 +41,7 @@ def create_server() -> FastMCP:
         instructions=(
             "MCP server for the NGS360 bioinformatics platform API. "
             "Provides tools for managing sequencing runs, projects, samples, "
-            "files, batch jobs, workflows, pipelines, QC metrics, vendors, "
+            "files, batch jobs, workflows, actions, QC metrics, vendors, "
             "settings, and platforms. Also provides GA4GH Workflow Execution "
             "Service (WES) tools for submitting and monitoring workflow runs. "
             "WES tools are prefixed with wes_. "
@@ -71,12 +71,12 @@ def create_server() -> FastMCP:
     register_files_tools(mcp, client)
     register_search_tools(mcp, client)
     register_workflows_tools(mcp, client)
-    register_pipelines_tools(mcp, client)
     register_qcmetrics_tools(mcp, client)
     register_vendors_tools(mcp, client)
     register_settings_tools(mcp, client)
     register_platforms_tools(mcp, client)
     register_manifest_tools(mcp, client)
+    register_actions_tools(mcp, client)
     register_wes_tools(mcp, wes_client)
 
     return mcp

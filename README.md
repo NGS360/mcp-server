@@ -8,19 +8,19 @@ This MCP server wraps the NGS360 bioinformatics platform API, providing tools fo
 
 | Domain | Tools | Description |
 |--------|-------|-------------|
-| **Auth** | 1 tool | Current-user profile (whoami) |
+| **Auth / RBAC / Users** | 9 tools | Current user, roles, permissions, user roster and search |
 | **Runs** | 14 tools | Sequencing run CRUD, sample sheets, metrics, demultiplexing |
-| **Jobs** | 6 tools | AWS Batch job submission, monitoring, and logs |
-| **Projects** | 11 tools | Project CRUD, samples, pipeline actions, vendor ingestion |
+| **Jobs** | 7 tools | AWS Batch job submission, monitoring, and logs |
+| **Projects** | 18 tools | Project CRUD, members, samples, pipeline submission, vendor ingestion |
 | **Files** | 9 tools | File record management, S3 browsing, uploads, presigned downloads |
-| **Search** | 1 tool | Cross-index search (projects, runs, samples) |
-| **Workflows** | 11 tools | Workflow identity, versions, aliases, deployments |
-| **Pipelines** | 5 tools | Pipeline CRUD, workflow associations |
+| **Search** | 2 tools | Cross-index search, sample search |
+| **Workflows** | 9 tools | Workflow lookup and project-scoped workflows and versions |
+| **Actions** | 5 tools | Pipeline action catalog and action config validation |
 | **QC Metrics** | 5 tools | QC record creation, search, retrieval |
 | **Vendors** | 5 tools | Vendor CRUD |
 | **Settings** | 3 tools | Application settings management |
 | **Platforms** | 3 tools | Workflow execution platform registry |
-| **Manifest** | 2 tools | Manifest retrieval and validation |
+| **Manifest** | 3 tools | Manifest retrieval, upload and validation |
 | **WES** | 8 tools | GA4GH Workflow Execution Service (run/monitor workflows) |
 
 ## Installation
@@ -111,7 +111,7 @@ mcp-server/
         ├── files.py       # File management tools
         ├── search.py      # Cross-index search tools
         ├── workflows.py   # Workflow management tools
-        ├── pipelines.py   # Pipeline management tools
+        ├── actions.py     # Pipeline action catalog tools
         ├── qcmetrics.py   # QC metrics tools
         ├── vendors.py     # Vendor management tools
         ├── settings.py    # Settings tools
@@ -147,40 +147,11 @@ async def my_new_tool(param1: str, param2: int = 10) -> dict:
 
 ## API Coverage
 
-This MCP server covers the full NGS360 API surface at `/api/v1/*`:
-
-- `GET /auth/me` — Authenticated user profile (whoami)
-- `POST/GET /runs` — Create and list sequencing runs
-- `GET/PUT /runs/{run_id}` — Get/update a run
-- `GET /runs/{run_id}/samplesheet` — Sample sheet
-- `GET /runs/{run_id}/metrics` — Demux metrics
-- `GET/POST /runs/demultiplex` — Demux workflows
-- `POST/GET/DELETE /runs/{run_id}/samples` — Sample associations
-- `POST/GET /jobs` — Submit and list batch jobs
-- `GET/PUT /jobs/{job_id}` — Get/update job
-- `GET /jobs/{job_id}/log` — Job logs
-- `POST/GET /projects` — Create and list projects
-- `GET/PUT/PATCH /projects/{project_id}` — Project CRUD
-- `POST/GET /projects/{project_id}/samples` — Project samples
-- `POST /projects/{project_id}/actions/submit` — Pipeline submission
-- `POST/GET /files` — File record management
-- `GET/PATCH/DELETE /files/{file_id}` — File operations
-- `GET /files/list` — S3 browser
-- `POST /files/upload` — File upload
-- `GET /files/download-url` — Presigned download URL
-- `GET /search` — Global search
-- `POST/GET /workflows` — Workflow identity
-- `POST/GET /workflows/{id}/versions` — Versions
-- `PUT/GET/DELETE /workflows/{id}/aliases` — Aliases
-- `POST/GET/DELETE /workflows/.../deployments` — Deployments
-- `POST/GET /pipelines` — Pipeline CRUD
-- `POST/DELETE /pipelines/{id}/workflows` — Workflow membership
-- `POST/GET/DELETE /qcmetrics` — QC records
-- `GET/POST /qcmetrics/search` — QC search
-- `POST/GET/PUT/DELETE /vendors` — Vendor management
-- `GET/PUT /settings` — Application settings
-- `POST/GET /platforms` — Platform registry
-- `GET/POST /manifest` — Manifest operations
+The tools cover the NGS360 REST API at `/api/v1/*` as published by the
+server's OpenAPI spec (`GET /openapi.json`). Credential and admin endpoints
+are intentionally not exposed as tools: login, registration, password and
+OAuth flows, API key management, chat, RBAC role grants and revocations,
+user flag changes, and reindex operations.
 
 ### GA4GH WES API (`/ga4gh/wes/v1/*`)
 

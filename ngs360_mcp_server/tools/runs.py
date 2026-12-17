@@ -58,14 +58,14 @@ def register_runs_tools(mcp: FastMCP, client: NGS360Client) -> None:
 
         Args:
             run_id: Unique run identifier
-            run_date: Run date in YYYY-MM-DD format
-            machine_id: Instrument machine ID
-            run_number: Run number (string)
+            run_date: Run date (YYYY-MM-DD)
+            machine_id: Sequencer machine identifier
+            run_number: Run number on the machine
             flowcell_id: Flowcell identifier
             experiment_name: Optional experiment name
-            run_folder_uri: Optional URI to the run folder
-            status: Optional status (In Progress, Uploading, Ready, Resync)
-            run_time: Optional run time in HHMM format (4 digits)
+            run_folder_uri: Optional S3 URI of the run folder
+            status: Optional run status
+            run_time: Optional run time
         """
         body: dict[str, Any] = {
             "run_id": run_id,
@@ -90,7 +90,7 @@ def register_runs_tools(mcp: FastMCP, client: NGS360Client) -> None:
 
         Args:
             run_id: The run identifier
-            run_status: New status (In Progress, Uploading, Ready, Resync)
+            run_status: New run status
         """
         return await client.put(f"/runs/{run_id}", json={"run_status": run_status})
 
@@ -99,25 +99,23 @@ def register_runs_tools(mcp: FastMCP, client: NGS360Client) -> None:
         query: str,
         page: int = 1,
         per_page: int = 20,
-        sort_by: str = "run_id",
-        sort_order: str = "asc",
+        sort_by: str | None = None,
+        sort_order: str | None = None,
     ) -> dict:
-        """Search sequencing runs using OpenSearch.
+        """Search sequencing runs by text.
 
         Args:
             query: Search query string
             page: Page number (1-indexed)
             per_page: Number of items per page
-            sort_by: Field to sort by (run_id or experiment_name)
-            sort_order: Sort order (asc or desc)
+            sort_by: Optional field to sort by
+            sort_order: Optional sort order (asc or desc)
         """
-        params = {
-            "query": query,
-            "page": page,
-            "per_page": per_page,
-            "sort_by": sort_by,
-            "sort_order": sort_order,
-        }
+        params: dict[str, Any] = {"query": query, "page": page, "per_page": per_page}
+        if sort_by is not None:
+            params["sort_by"] = sort_by
+        if sort_order is not None:
+            params["sort_order"] = sort_order
         return await client.get("/runs/search", params=params)
 
     @mcp.tool()
@@ -139,60 +137,48 @@ def register_runs_tools(mcp: FastMCP, client: NGS360Client) -> None:
         return await client.get(f"/runs/{run_id}/metrics")
 
     @mcp.tool()
-    async def list_demux_workflows() -> list:
-        """List available demultiplex workflows."""
+    async def list_demux_workflows() -> dict:
+        """List the demultiplexing workflows available to submit."""
         return await client.get("/runs/demultiplex")
 
     @mcp.tool()
-    async def get_demux_workflow_config(
-        workflow_id: str, run_id: str | None = None
-    ) -> dict:
-        """Get configuration for a specific demultiplex workflow.
+    async def get_demux_workflow_config(workflow_id: str, run_id: str | None = None) -> dict:
+        """Get the configuration (inputs) for a demultiplexing workflow.
 
         Args:
-            workflow_id: The workflow identifier
-            run_id: Optional run ID to prepopulate s3_run_folder_path
+            workflow_id: Demultiplexing workflow identifier
+            run_id: Optional run identifier to tailor the configuration to
         """
-        params = {}
-        if run_id:
-            params["run_id"] = run_id
+        params = {"run_id": run_id} if run_id is not None else None
         return await client.get(f"/runs/demultiplex/{workflow_id}", params=params)
 
     @mcp.tool()
-    async def submit_demux_job(
-        workflow_id: str, run_id: str, inputs: dict[str, Any]
-    ) -> dict:
-        """Submit a demultiplex workflow job.
+    async def submit_demux_job(workflow_id: str, run_id: str, inputs: dict) -> dict:
+        """Submit a demultiplexing workflow job for a run.
 
         Args:
-            workflow_id: The workflow identifier
+            workflow_id: Demultiplexing workflow identifier
             run_id: The run to demultiplex
-            inputs: Workflow input parameters
+            inputs: Workflow inputs (see get_demux_workflow_config)
         """
-        body = {
-            "workflow_id": workflow_id,
-            "run_id": run_id,
-            "inputs": inputs,
-        }
+        body = {"workflow_id": workflow_id, "run_id": run_id, "inputs": inputs}
         return await client.post("/runs/demultiplex", json=body)
 
     @mcp.tool()
-    async def associate_sample_with_run(
-        run_id: str, sample_id: str
-    ) -> dict:
+    async def associate_sample_with_run(run_id: str, sample_id: str) -> dict:
         """Associate a sample with a sequencing run.
 
         Args:
             run_id: The run identifier
-            sample_id: UUID of the sample to associate
+            sample_id: Sample identifier to associate
         """
         return await client.post(
             f"/runs/{run_id}/samples", json={"sample_id": sample_id}
         )
 
     @mcp.tool()
-    async def get_samples_for_run(run_id: str) -> list:
-        """List sample associations for a sequencing run.
+    async def get_samples_for_run(run_id: str) -> dict:
+        """List the samples associated with a sequencing run.
 
         Args:
             run_id: The run identifier
@@ -201,7 +187,7 @@ def register_runs_tools(mcp: FastMCP, client: NGS360Client) -> None:
 
     @mcp.tool()
     async def clear_samples_for_run(run_id: str) -> dict:
-        """Remove all sample associations and cleanup for a run (re-demux scenario).
+        """Remove all sample associations from a sequencing run.
 
         Args:
             run_id: The run identifier
@@ -210,10 +196,10 @@ def register_runs_tools(mcp: FastMCP, client: NGS360Client) -> None:
 
     @mcp.tool()
     async def remove_sample_from_run(run_id: str, sample_id: str) -> None:
-        """Remove a single sample association from a run.
+        """Remove one sample association from a sequencing run.
 
         Args:
             run_id: The run identifier
-            sample_id: The sample identifier to remove
+            sample_id: Sample identifier to remove
         """
         await client.delete(f"/runs/{run_id}/samples/{sample_id}")

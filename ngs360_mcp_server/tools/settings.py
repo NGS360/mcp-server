@@ -11,22 +11,23 @@ def register_settings_tools(mcp: FastMCP, client: NGS360Client) -> None:
     """Register all settings-related tools with the MCP server."""
 
     @mcp.tool()
-    async def get_settings_by_tag(tag_key: str, tag_value: str) -> list:
-        """Get settings filtered by a tag key-value pair.
+    async def get_settings_by_tag(tag_key: str, tag_value: str) -> dict:
+        """Get all settings that carry a given tag.
 
         Args:
-            tag_key: Tag key to filter by (e.g., 'category')
-            tag_value: Tag value to filter by (e.g., 'storage')
+            tag_key: Tag key to match
+            tag_value: Tag value to match
         """
-        params = {"tag_key": tag_key, "tag_value": tag_value}
-        return await client.get("/settings", params=params)
+        return await client.get(
+            "/settings", params={"tag_key": tag_key, "tag_value": tag_value}
+        )
 
     @mcp.tool()
     async def get_setting(key: str) -> dict:
-        """Get a specific setting by key.
+        """Get a setting by its key.
 
         Args:
-            key: The setting key identifier
+            key: The setting key
         """
         return await client.get(f"/settings/{key}")
 
@@ -36,18 +37,16 @@ def register_settings_tools(mcp: FastMCP, client: NGS360Client) -> None:
         value: str | None = None,
         name: str | None = None,
         description: str | None = None,
-        tags: list[dict[str, str]] | None = None,
+        tags: list[dict[str, Any]] | None = None,
     ) -> dict:
-        """Update a setting (value, name, description, tags).
-
-        The key itself cannot be changed.
+        """Update a setting. Only the fields provided are changed.
 
         Args:
             key: The setting key
             value: Optional new value
             name: Optional new display name
             description: Optional new description
-            tags: Optional new tags list [{"key": "category", "value": "storage"}]
+            tags: Optional list of tag objects
         """
         body: dict[str, Any] = {}
         if value is not None:
