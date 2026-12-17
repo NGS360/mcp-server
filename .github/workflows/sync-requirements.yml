@@ -1,0 +1,58 @@
+# Keeps requirements.txt in step with uv.lock on Dependabot PRs.
+#
+# Dependabot updates uv.lock; this workflow regenerates requirements.txt from
+# it with the same command recorded in the file's header, and pushes the
+# result back to the PR branch.
+#
+# pull_request_target is used so the workflow has a token that can push to
+# Dependabot's branch (Dependabot PRs get a read-only token on pull_request).
+# It runs only for Dependabot PRs from this repository, and it never executes
+# code from the PR: uv export reads uv.lock and does not build the project.
+name: Sync requirements.txt
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "uv.lock"
+      - "pyproject.toml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-requirements-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the Dependabot branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          # Keep in step with the uv version that wrote the header of requirements.txt.
+          version: "0.9.18"
+
+      - name: Regenerate requirements.txt from uv.lock
+        run: uv export --frozen --no-dev --no-emit-project --no-hashes -o requirements.txt
+
+      - name: Commit and push if requirements.txt changed
+        run: |
+          if git diff --quiet -- requirements.txt; then
+            echo "requirements.txt already matches uv.lock"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(deps): regenerate requirements.txt from uv.lock" -- requirements.txt
+          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"

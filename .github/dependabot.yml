@@ -1,0 +1,27 @@
+# Dependabot configuration for the Python dependencies.
+#
+# uv.lock (and pyproject.toml) are managed by the "uv" ecosystem, which
+# re-resolves the lock file with uv. requirements.txt is not updated by
+# Dependabot directly: it is a pinned export of uv.lock, so the workflow in
+# .github/workflows/sync-requirements.yml regenerates it on each Dependabot PR.
+#
+# Dependabot opens one PR for minor/patch updates (grouped), and one PR per
+# dependency for major updates, so a major bump is reviewed alone.
+version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "python"
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      python-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
