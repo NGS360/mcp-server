@@ -194,6 +194,7 @@ class NGS360Client:
         path: str,
         data: dict[str, Any] | None = None,
         files: dict[str, Any] | None = None,
+        params: dict[str, Any] | None = None,
     ) -> dict | list | str:
         """POST as form data.
 
@@ -211,6 +212,7 @@ class NGS360Client:
             f"{self.path_prefix}{path}",
             data=clean or None,
             files=files,
+            params=params,
             headers=self._auth_headers(),
         )
         _raise_for_status(resp)

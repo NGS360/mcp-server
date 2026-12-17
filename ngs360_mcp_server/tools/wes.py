@@ -56,6 +56,7 @@ def register_wes_tools(mcp: FastMCP, wes_client: NGS360Client) -> None:
         workflow_engine_version: str | None = None,
         workflow_engine_parameters: dict[str, Any] | None = None,
         tags: dict[str, str] | None = None,
+        workflow_attachment: list[str] | None = None,
     ) -> dict:
         """Submit a new workflow run to the WES service.
 
@@ -105,6 +106,10 @@ def register_wes_tools(mcp: FastMCP, wes_client: NGS360Client) -> None:
                 Omics tags for AWS cost tracking (DB storage keeps
                 ProjectId).
 
+            workflow_attachment: Optional list of additional workflow files
+                (e.g. imported CWL or WDL files) to make available to the run,
+                as URIs.
+
         Raises:
             ValueError: If tags is missing or does not include a
                 ProjectId. Fail-fast at the MCP layer so an LLM sees a
@@ -131,6 +136,8 @@ def register_wes_tools(mcp: FastMCP, wes_client: NGS360Client) -> None:
             form["workflow_engine_parameters"] = json.dumps(workflow_engine_parameters)
         if tags is not None:
             form["tags"] = json.dumps(tags)
+        if workflow_attachment:
+            form["workflow_attachment"] = workflow_attachment
         return await wes_client.post_form("/runs", data=form)
 
     @mcp.tool()

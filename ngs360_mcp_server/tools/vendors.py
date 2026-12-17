@@ -35,7 +35,7 @@ def register_vendors_tools(mcp: FastMCP, client: NGS360Client) -> None:
 
     @mcp.tool()
     async def get_vendor(vendor_id: str) -> dict:
-        """Get details of a specific vendor.
+        """Get a vendor by its ID.
 
         Args:
             vendor_id: The vendor identifier
@@ -49,13 +49,13 @@ def register_vendors_tools(mcp: FastMCP, client: NGS360Client) -> None:
         description: str,
         bucket: str | None = None,
     ) -> dict:
-        """Create a new vendor.
+        """Create a vendor.
 
         Args:
             vendor_id: Unique vendor identifier
-            name: Vendor display name
+            name: Vendor name
             description: Vendor description
-            bucket: Optional S3 bucket associated with vendor
+            bucket: Optional S3 bucket used for vendor data
         """
         body: dict[str, Any] = {
             "vendor_id": vendor_id,
@@ -73,13 +73,13 @@ def register_vendors_tools(mcp: FastMCP, client: NGS360Client) -> None:
         description: str | None = None,
         bucket: str | None = None,
     ) -> dict:
-        """Update a vendor's information.
+        """Update a vendor. Only the fields provided are changed.
 
         Args:
             vendor_id: The vendor identifier
             name: Optional new name
             description: Optional new description
-            bucket: Optional new bucket
+            bucket: Optional new S3 bucket
         """
         body: dict[str, Any] = {}
         if name is not None:
